@@ -2,7 +2,6 @@
   "name": "parcial-qa",
   "version": "1.0.0",
   "description": "Parcial de QA - Toolshop",
-  "main": "index.js",
   "scripts": {
     "test": "playwright test",
     "test:headed": "playwright test --headed",
@@ -10,9 +9,7 @@
     "trace": "playwright show-trace evidencias/trace.zip",
     "typecheck": "tsc --noEmit"
   },
-  "keywords": [],
   "author": "Juan Pablo Isaza Ortíz",
-  "license": "ISC",
   "type": "commonjs",
   "devDependencies": {
     "@playwright/test": "^1.66.0",

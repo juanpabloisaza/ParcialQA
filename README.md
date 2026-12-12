@@ -1,126 +1,61 @@
-# Parcial de QA - Toolshop
+PARCIAL DE QA
 
-**Nombre:** Juan Pablo Isaza Ortíz  
-**Modalidad:** Individual  
-**Fecha:** 12 de diciembre de 2026
+Juan Pablo Isaza Ortíz - individual
 
-## Bloque 1: teoría aplicada
+BLOQUE 1
 
-### 1. Cambio en el cálculo del total del carrito
+Para el cambio del total del carrito, primero haría pruebas de humo: abrir la tienda, iniciar sesión y agregar un producto. Si eso falla, hay que arreglarlo antes de seguir probando.
 
-Seguiría este orden antes de publicar el cambio:
+Después revisaría el cálculo con pruebas unitarias. Probaría con el carrito vacío, un producto, varias cantidades y precios con decimales. Por ejemplo, dos unidades de $14.15 tienen que dar $28.30. Así se puede encontrar un error en la cuenta sin hacer todo el recorrido de compra.
 
-1. **Pruebas de humo.** Primero revisaría que la tienda abra, que se pueda iniciar sesión y que un producto llegue al carrito. Son comprobaciones rápidas. Si algo tan básico falla, primero hay que resolverlo para poder seguir con las demás pruebas.
-2. **Pruebas unitarias.** Revisaría el cálculo por separado: un carrito vacío, una unidad, varias unidades, varios productos y precios con decimales. Por ejemplo, dos productos de $14.15 deben dar $28.30. Empezaría por aquí para encontrar errores de suma o redondeo sin recorrer toda la tienda. Este tipo aparece en la pirámide de la presentación.
-3. **Pruebas API e integración.** Comprobaría que el servicio del carrito responda correctamente y entregue cantidades, precios y totales completos. Después revisaría que los precios del catálogo lleguen bien al carrito y que el total mostrado coincida con el que recibe el proceso de compra. Un cálculo puede estar bien por separado y fallar cuando se conecta con otra parte.
-4. **Pruebas funcionales y de regresión.** Probaría agregar, cambiar cantidades y eliminar productos. Haría las cuentas por mi lado y las compararía con la pantalla. También repetiría casos que funcionaban antes del cambio para revisar que no se haya dañado algo que ya estaba bien.
-5. **Pruebas E2E.** Recorrería una compra desde el inicio de sesión hasta su confirmación en el ambiente de pruebas. Revisaría que el total se conserve en el carrito, en el pago y en el resumen final. Así compruebo el recorrido completo del cliente.
-6. **Pruebas no funcionales y de compatibilidad.** Revisaría que actualizar el total no vuelva lenta la tienda y que los importes sean fáciles de leer. Repetiría el flujo principal en los navegadores que usa la tienda y en una pantalla de celular, porque un total correcto tampoco sirve si queda oculto o no se puede actualizar.
-7. **Pruebas exploratorias.** Haría cambios rápidos de cantidad, agregaría el mismo producto varias veces e intentaría escribir cantidades vacías o negativas. Esto ayuda a encontrar combinaciones que no quedaron en los casos anteriores.
-8. **Pruebas de aceptación.** Al final pediría al responsable del producto que revise compras representativas y confirme las reglas de precios y redondeo. No daría por listo el cambio si queda una diferencia en el valor que se va a cobrar.
+Seguiría con pruebas API y de integración, para ver que el servicio entregue los precios y las cantidades completos, y que el catálogo, el carrito y el pago usen los mismos valores. Puede pasar que la cuenta esté bien, pero que a otra parte de la tienda le llegue un dato distinto.
 
-Como la salida es mañana, daría prioridad al cálculo y al recorrido de compra. Si encuentro un error que cambia el cobro, lo reportaría antes de seguir con revisiones de menor impacto. Las pruebas de humo se repiten después de publicar para confirmar que lo básico siga funcionando.
+Luego haría pruebas funcionales de agregar, cambiar cantidades y eliminar. Compararía lo que sale en pantalla con la cuenta hecha aparte. También repetiría los casos que funcionaban antes, como pruebas de regresión, porque el cambio puede arreglar una cosa y dañar otra.
 
-### 2. Lectura del código con fixtures
+Después haría una prueba E2E de una compra completa en el ambiente de pruebas, desde iniciar sesión hasta la confirmación. Revisaría que el total no cambie al pasar del carrito al pago.
 
-**¿Qué letras se imprimen al ejecutar solo `ver catálogo`?**
+También revisaría que actualizar el total no ponga lenta la página y que se pueda leer bien, como parte de las pruebas no funcionales. Probaría el recorrido principal en otros navegadores y en celular para revisar compatibilidad. Haría un rato de pruebas exploratorias, cambiando cantidades rápido, agregando el mismo producto varias veces y escribiendo cantidades negativas o vacías.
 
-```text
-C → E → D
-```
+Dejaría las pruebas de aceptación para el final, con el responsable del producto, para confirmar que los cobros y el redondeo sean los que se necesitan. Como el cambio sale mañana, la prioridad sería que la cuenta esté bien y que se pueda completar la compra. Si el valor que se cobra está mal, lo reportaría antes de dar el cambio por listo. Después de publicar repetiría las pruebas de humo.
 
-Primero empieza `logger`, luego se ejecuta el test del catálogo y al final termina `logger`.
+Sobre el código de los fixtures:
 
-**¿Se imprime A en el test del catálogo?**
+Al ejecutar solo ver catálogo se imprimen C, E y D, en ese orden. Primero arranca logger, después corre el test y al terminar se ejecuta la parte final de logger.
 
-No. El test solo pide `page`. El fixture `user` se prepara cuando un test u otro fixture lo necesita. En este caso nadie lo pide, así que tampoco se imprime B. F pertenece al test de inicio de sesión y no se ejecuta al seleccionar solo el catálogo.
+La A no se imprime porque ese test solo pide page, no pide user. El fixture user se prepara cuando alguien lo necesita. Por eso tampoco sale B. La F es del otro test, el de iniciar sesión.
 
-**¿Se ejecuta `logger` aunque ningún test lo pida?**
+Logger sí se ejecuta aunque ningún test lo pida, por el auto: true. Lo que está antes de await use() pasa antes del test y lo que está después pasa cuando termina. Como logger necesita page, esa página se prepara primero.
 
-Sí, porque tiene `{ auto: true }`. Lo que está antes de `await use()` se ejecuta antes del test y lo que está después se ejecuta al terminarlo. Además, como `logger` pide `page`, Playwright prepara esa página antes de iniciar el fixture.
+Con cuatro workers el problema es que todos usan la misma cuenta. Si una prueba cambia la contraseña, otra puede intentar entrar con la anterior y fallar dependiendo del orden en que corran.
 
-**¿Qué problema aparece con cuatro workers y cambios de contraseña?**
+La línea responsable es “await use({ email: 'qa@tienda.com', password: 'Clave123*' });”. Ahí siempre se entrega el mismo correo y la misma contraseña. El mensaje de “creando usuario” solo imprime un texto, no crea una cuenta. El de “limpiando usuario” tampoco borra nada.
 
-Todos reciben las mismas credenciales. Si una prueba cambia la contraseña, otra puede intentar entrar con la anterior y fallar. El resultado dependería de cuál se ejecutó primero.
+Lo corregiría creando una cuenta distinta para cada test que cambie la contraseña, con un correo único. El fixture la registra, se la pasa al test y la elimina al terminar, incluso si falla. Separar las cuentas solo por worker no alcanza si después otro test de ese mismo worker recibe la cuenta con la contraseña cambiada; en ese caso también habría que restaurarla.
 
-La línea responsable es:
+BLOQUE 2
 
-```ts
-await use({ email: 'qa@tienda.com', password: 'Clave123*' }); // Todos usan la misma cuenta.
-```
+Las preguntas al Product Owner, los ocho casos y los errores están en [bloque2.md](bloque2.md). Para esa parte usé la [tienda con errores](https://with-bugs.practicesoftwaretesting.com). Las capturas quedaron en evidencias.
 
-Además, el mensaje “creando usuario” solo imprime un texto: el código mostrado no registra una cuenta nueva. “Limpiando usuario” tampoco elimina nada.
+BLOQUE 3
 
-Lo corregiría creando una cuenta distinta para cada test que cambie datos de acceso. El fixture registraría esa cuenta, se la entregaría al test con `use` y la eliminaría al terminar, incluso si la prueba falla. El correo podría incluir el número del worker y un valor único para no repetirse entre ejecuciones. Si solo se separan las cuentas por worker, también hay que restaurar la contraseña entre los tests que compartan ese worker.
+Las pruebas usan la [tienda normal](https://practicesoftwaretesting.com). Creé el proyecto con npm init playwright@latest. Las clases están en pages, los fixtures en fixtures y las pruebas en tests. Los selectores usan getByRole y getByTestId y están en las clases de página.
 
-## Bloque 2: exploración y casos de prueba
+El fixture user lee las credenciales de .env y login inicia la sesión con auto: true. Cada prueba tiene su propio carrito y se ejecutan con un worker.
 
-Las preguntas al Product Owner, los ocho casos y los errores están en [bloque2.md](bloque2.md). Las capturas corresponden a la [versión con errores](https://with-bugs.practicesoftwaretesting.com).
+Para correrlo se necesita Node.js 22.16 o superior y una cuenta propia en Toolshop:
 
-## Bloque 3: automatización
+- npm ci
+- npx playwright install chromium
 
-Las pruebas usan la [versión normal de Toolshop](https://practicesoftwaretesting.com).
+Si no existe .env, copiar .env.example con ese nombre y completar TOOLSHOP_EMAIL y TOOLSHOP_PASSWORD. Después ejecutar:
 
-```text
-pages/       Clases de inicio de sesión, catálogo, producto y carrito
-fixtures/    Datos del usuario e inicio de sesión automático
-tests/       Dos casos automatizados de HU-07
-evidencias/  Capturas, resultados y traces
-```
+- npm run typecheck
+- npm test
+- npm run report
 
-El proyecto se creó con `npm init playwright@latest`. Los elementos se identifican con `getByRole` y `getByTestId`. Los selectores y las acciones están en `pages/`.
+Para ejecutar las pruebas con el navegador visible se usa npm run test:headed.
 
-El fixture `user` lee el correo y la contraseña de `.env`. El fixture `login` tiene `{ auto: true }`, por lo que cada prueba empieza con la sesión iniciada. Cada test abre su propia página y su propio contexto, con un carrito nuevo. Estas pruebas no modifican la contraseña y corren con un solo worker.
+Los casos CP-HU07-004 y CP-HU07-006 pasaron en Chromium. El [resultado](evidencias/ejecucion.md) y los traces están en evidencias. Se pueden abrir con:
 
-### Ejecución
-
-Se necesita Node.js 22.16 o superior y una cuenta propia registrada en la versión normal de Toolshop.
-
-```powershell
-npm ci
-npx playwright install chromium
-Copy-Item .env.example .env
-```
-
-Completar `TOOLSHOP_EMAIL` y `TOOLSHOP_PASSWORD` en `.env`. Ese archivo queda fuera de Git.
-
-```powershell
-npm run typecheck
-npm test
-npm run report
-```
-
-Para ver el navegador durante la ejecución:
-
-```powershell
-npm run test:headed
-```
-
-### Casos automatizados y evidencias
-
-| Caso | Prueba | Resultado |
-| --- | --- | --- |
-| CP-HU07-004 | Agregar dos unidades, revisar confirmación, contador, precio y total | Aprobado |
-| CP-HU07-006 | Eliminar el único producto y comprobar que el carrito quede vacío | Aprobado |
-
-La ejecución en Chromium terminó con **2 pruebas aprobadas**. El detalle está en [evidencias/ejecucion.md](evidencias/ejecucion.md).
-
-Los traces se generan en cada ejecución porque la configuración usa `trace: 'on'`. Se conservan [trace.zip](evidencias/trace.zip) y [trace-eliminar.zip](evidencias/trace-eliminar.zip), uno por caso. Las copias de entrega ocultan los datos de acceso.
-
-```powershell
-npm run trace
-npx playwright show-trace evidencias/trace-eliminar.zip
-```
-
-### Commits
-
-```text
-bloque3: estructura inicial
-bloque3: avance
-bloque3: entrega final
-```
-
-## Material de referencia
-
-- Enunciado del parcial de QA entregado en clase.
-- Presentación “Tipos de pruebas”: estructura de casos de prueba, tipos de pruebas y pirámide de Cohn.
+- npm run trace
+- npx playwright show-trace evidencias/trace-eliminar.zip
